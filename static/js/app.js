@@ -13,6 +13,7 @@ let state = {
 const refreshBtn = document.getElementById('refresh-btn');
 const refreshBtnText = refreshBtn.querySelector('.btn-text');
 const refreshIcon = refreshBtn.querySelector('.spinner-icon');
+const exportCsvBtn = document.getElementById('export-csv-btn');
 const searchInput = document.getElementById('search-input');
 const clearSearchBtn = document.getElementById('clear-search-btn');
 const filterPills = document.querySelectorAll('.filter-pill');
@@ -51,6 +52,9 @@ document.addEventListener('DOMContentLoaded', () => {
 function setupEventListeners() {
     // Refresh feed
     refreshBtn.addEventListener('click', () => fetchReleases(true));
+    
+    // Export to CSV
+    exportCsvBtn.addEventListener('click', exportToCSV);
     
     // Search input
     searchInput.addEventListener('input', (e) => {
@@ -369,7 +373,8 @@ function createUpdateCard(up) {
     const copyBtn = card.querySelector('.card-btn-copy');
     copyBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        copyTextToClipboard(up.text, copyBtn);
+        const formattedCopyText = `BigQuery ${up.type} (${up.date}):\n${up.text.trim()}`;
+        copyTextToClipboard(formattedCopyText, copyBtn);
     });
     
     // Single Tweet button listener
@@ -646,4 +651,61 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+// Export Filtered Release Notes to CSV
+function exportToCSV() {
+    if (state.filteredUpdates.length === 0) {
+        showBanner('No release notes to export.', 'warning');
+        return;
+    }
+    
+    // Define CSV Headers
+    const headers = ['Date', 'Type', 'Description', 'Link'];
+    
+    // Format rows
+    const rows = state.filteredUpdates.map(up => {
+        const cleanText = up.text.replace(/\s+/g, ' ').trim();
+        return [
+            up.date,
+            up.type,
+            cleanText,
+            up.link || ''
+        ];
+    });
+    
+    // Combine headers and rows
+    const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(val => {
+            const escaped = ('' + val).replace(/"/g, '""');
+            return `"${escaped}"`;
+        }).join(','))
+    ].join('\n');
+    
+    // Create download trigger
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    
+    // Construct dynamic descriptive filename based on filters/search
+    let filename = 'bigquery_release_notes';
+    if (state.currentCategory !== 'all') {
+        filename += `_${state.currentCategory}`;
+    }
+    if (state.searchQuery) {
+        // Sanitize search query for safe filename
+        const cleanQuery = state.searchQuery.replace(/[^a-z0-9]/gi, '_').substring(0, 30);
+        filename += `_search_${cleanQuery}`;
+    }
+    filename += '.csv';
+    
+    link.setAttribute("download", filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showBanner('Exported to CSV successfully!', 'success');
 }

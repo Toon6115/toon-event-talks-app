@@ -12,6 +12,8 @@ A sleek, modern, and highly interactive web application designed to track, filte
 - **Search & Category Filtering**: Filter notes by search keywords or categorize updates dynamically (Features, Changes, Others) without reloading the page.
 - **Batch Selection & Sharing**: Select one or multiple release notes to compose and format a summarized draft.
 - **X/Twitter Draft Composer**: Includes a live-preview modal that mirrors a real X/Twitter post, checks character limits, and offers one-click copy-to-clipboard or direct posting on X.
+- **Export to CSV**: Download a formatted spreadsheet (.csv) of the currently filtered/searched release notes instantly.
+- **Individual Card Copy**: Direct button on each card to copy the update details (pre-formatted with service name, type, and date) in one click.
 
 ---
 
